@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../../settings/presentation/settings_screen.dart';
+import 'tabbed_editor_view.dart';
 
 
 class HomeScreen extends ConsumerWidget {
@@ -15,6 +16,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final vaultPath = ref.watch(vaultPathProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Basalt'),
@@ -62,8 +64,59 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
-      body: const Center(child: Text('Select a note to view')),
+      body: vaultPath == null
+          ? _EmptyVaultState(onOpenFolder: () async {
+              final path = await getDirectoryPath();
+              if (path != null) {
+                ref.read(vaultPathProvider.notifier).setPath(path);
+              }
+            })
+          : Row(
+              children: [
+                SizedBox(
+                  width: 280,
+                  child: Container(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: const VaultSidebar(),
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  color: Theme.of(context).dividerColor,
+                ),
+                Expanded(
+                  child: TabbedEditorView(
+                    vaultPath: vaultPath,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
 
+class _EmptyVaultState extends StatelessWidget {
+  const _EmptyVaultState({required this.onOpenFolder});
+
+  final VoidCallback onOpenFolder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.folder_open, size: 48),
+          const SizedBox(height: 12),
+          const Text('Select a vault folder to start editing'),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onOpenFolder,
+            icon: const Icon(Icons.upload_file),
+            label: const Text('Choose Folder'),
+          ),
+        ],
+      ),
+    );
+  }
+}

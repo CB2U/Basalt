@@ -10,6 +10,7 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsServiceProvider);
     final interval = settings['autoSaveInterval'] as int? ?? 30;
     final tabSize = settings['tabSize'] as int? ?? 2;
+    final maxTabs = settings['maxTabs'] as int? ?? 10;
 
     return Scaffold(
       appBar: AppBar(
@@ -45,6 +46,21 @@ class SettingsScreen extends ConsumerWidget {
             selected: {tabSize},
             onSelectionChanged: (Set<int> newSelection) {
               ref.read(settingsServiceProvider.notifier).updateTabSize(newSelection.first);
+            },
+          ),
+          const Divider(),
+          ListTile(
+            title: const Text('Max Tabs'),
+            subtitle: Text('$maxTabs open at once'),
+          ),
+          Slider(
+            value: maxTabs.toDouble(),
+            min: 3,
+            max: 20,
+            divisions: 17,
+            label: '$maxTabs',
+            onChanged: (value) {
+              ref.read(settingsServiceProvider.notifier).updateMaxTabs(value.round());
             },
           ),
         ],

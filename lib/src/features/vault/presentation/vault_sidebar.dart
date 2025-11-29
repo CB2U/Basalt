@@ -1,3 +1,4 @@
+import 'package:basalt/src/features/editor/application/tab_manager.dart';
 import 'package:basalt/src/features/editor/presentation/loading_indicator.dart';
 import 'package:basalt/src/features/vault/application/vault_service.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ class VaultSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notesAsync = ref.watch(vaultNotesProvider);
+    final activePath = ref.watch(tabManagerProvider).activeTab?.path;
 
     return notesAsync.when(
       data: (notes) {
@@ -23,6 +25,10 @@ class VaultSidebar extends ConsumerWidget {
               title: Text(note.path.split('/').last),
               leading: const Icon(Icons.article),
               dense: true,
+              selected: note.path == activePath,
+              onTap: () {
+                ref.read(tabManagerProvider.notifier).openFile(note.path, note.content);
+              },
             );
           },
         );

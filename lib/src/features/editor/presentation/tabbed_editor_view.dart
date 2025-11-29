@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 import '../application/tab_manager.dart';
 import 'editor_screen.dart';
 import 'editor_tab_bar.dart';
@@ -17,15 +16,6 @@ class TabbedEditorView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tabState = ref.watch(tabManagerProvider);
     final activeTab = tabState.activeTab;
-
-    if (activeTab == null) {
-      return Center(
-        child: Text(
-          'Select a file to edit',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      );
-    }
 
     return CallbackShortcuts(
       bindings: {
@@ -48,12 +38,18 @@ class TabbedEditorView extends ConsumerWidget {
           children: [
             const EditorTabBar(),
             Expanded(
-              child: EditorScreen(
-                key: ValueKey(activeTab.path), // Important to force rebuild/state reset on switch
-                filePath: activeTab.path,
-                initialContent: activeTab.content,
-                vaultPath: vaultPath,
-              ),
+              child: activeTab == null
+                  ? Center(
+                      child: Text(
+                        'Select a file to edit',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    )
+                  : EditorScreen(
+                      key: ValueKey(activeTab.path),
+                      tab: activeTab,
+                      vaultPath: vaultPath,
+                    ),
             ),
           ],
         ),

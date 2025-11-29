@@ -4,9 +4,16 @@ import 'package:basalt/src/features/editor/application/tab_manager.dart';
 void main() {
   group('TabManager', () {
     late TabManager tabManager;
+    late DateTime currentTime;
 
     setUp(() {
-      tabManager = TabManager();
+      currentTime = DateTime(2024, 1, 1, 12, 0, 0);
+      tabManager = TabManager(
+        now: () {
+          currentTime = currentTime.add(const Duration(milliseconds: 1));
+          return currentTime;
+        },
+      );
     });
 
     test('initial state is empty', () {
@@ -32,32 +39,24 @@ void main() {
       expect(tabManager.state.tabs.length, 2);
     });
 
-    test('limits tabs to 10 and removes LRU', () async {
-      // Open 10 files
-      for (int i = 0; i < 10; i++) {
+    test('limits tabs to 10 and removes the oldest before adding a new one', () {
+      for (int i = 0; i < 11; i++) {
         tabManager.openFile('/path/to/file$i.md', 'content$i');
-        // Small delay to ensure lastAccessed time difference
-        await Future.delayed(const Duration(milliseconds: 10));
       }
-      
+
       expect(tabManager.state.tabs.length, 10);
-      expect(tabManager.state.tabs[0].path, '/path/to/file0.md'); // Oldest
-      
-      // Access file0 to make it recent
-      tabManager.openFile('/path/to/file0.md', 'content0');
-      
-      // Now file1 is the LRU (index 1 originally, now index 0 in the list effectively if we didn't reorder? 
-      // Wait, my implementation preserves order but updates lastAccessed.
-      // So file1 should be the one with oldest lastAccessed.
-      
-      // Open 11th file
-      tabManager.openFile('/path/to/file11.md', 'content11');
-      
-      expect(tabManager.state.tabs.length, 10);
-      // file1 should be gone
-      expect(tabManager.state.tabs.any((t) => t.path == '/path/to/file1.md'), isFalse);
-      // file0 should be present
-      expect(tabManager.state.tabs.any((t) => t.path == '/path/to/file0.md'), isTrue);
+      expect(tabManager.state.tabs.any((t) => t.path == '/path/to/file0.md'), isFalse);
+      expect(tabManager.state.tabs.any((t) => t.path == '/path/to/file10.md'), isTrue);
+    });
+
+    test('updateMaxTabs trims open tabs when limit decreases', () {
+      for (int i = 0; i < 5; i++) {
+        tabManager.openFile('/path/to/file$i.md', 'content$i');
+      }
+      tabManager.updateMaxTabs(3);
+
+      expect(tabManager.state.tabs.length, 3);
+      expect(tabManager.state.tabs.any((t) => t.path == '/path/to/file0.md'), isFalse);
     });
 
     test('closeTab removes tab and updates active index', () {

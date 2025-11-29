@@ -32,3 +32,6 @@ You are a Principal Software Engineer specializing in Cross-Platform Mobile/Desk
 ### 5. Core Constraints
 - Local-First: The source of truth is the Disk, not the State. State caches the Disk.
 - Privacy: Android files go to getApplicationDocumentsDirectory() (Private).
+
+## Recent Changes
+- 001-initial-app-setup: Added [if applicable, e.g., PostgreSQL, CoreData, files or N/A]

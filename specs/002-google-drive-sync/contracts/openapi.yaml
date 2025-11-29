@@ -1,0 +1,178 @@
+openapi: 3.0.3
+info:
+  title: Basalt Google Drive Sync
+  version: 0.1.0
+  description: Internal contracts for sync service flows (client-side orchestration)
+paths:
+  /auth/linux/loopback/start:
+    post:
+      summary: Start Linux loopback OAuth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                redirectPort:
+                  type: integer
+                  description: Preferred port; may be changed on conflict
+      responses:
+        '200':
+          description: Auth URL issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+                  redirectUri:
+                    type: string
+                  state:
+                    type: string
+  /auth/linux/loopback/complete:
+    post:
+      summary: Complete Linux loopback OAuth with code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                state:
+                  type: string
+      responses:
+        '200':
+          description: Tokens stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriveAccount'
+  /auth/android/signin:
+    post:
+      summary: Complete Android google_sign_in flow
+      responses:
+        '200':
+          description: Tokens stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriveAccount'
+  /sync/pull:
+    post:
+      summary: Run pull (Drive -> local)
+      responses:
+        '200':
+          description: Pull completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncSummary'
+  /sync/push:
+    post:
+      summary: Run push (local -> Drive)
+      responses:
+        '200':
+          description: Push completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncSummary'
+  /sync/manual:
+    post:
+      summary: Manual sync now (both directions)
+      responses:
+        '200':
+          description: Manual sync scheduled/completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncSummary'
+  /sync/status:
+    get:
+      summary: Current sync status
+      responses:
+        '200':
+          description: Sync status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatus'
+  /sync/signout:
+    post:
+      summary: Sign out and revoke tokens
+      responses:
+        '200':
+          description: Signed out
+
+components:
+  schemas:
+    DriveAccount:
+      type: object
+      properties:
+        email:
+          type: string
+        refreshToken:
+          type: string
+        expiry:
+          type: string
+          format: date-time
+        scopes:
+          type: array
+          items:
+            type: string
+        platform:
+          type: string
+          enum: [android, linux]
+    SyncManifestEntry:
+      type: object
+      properties:
+        driveFileId:
+          type: string
+        localPath:
+          type: string
+        remoteEtag:
+          type: string
+        remoteMd5:
+          type: string
+        remoteModifiedTime:
+          type: string
+          format: date-time
+        localModifiedTime:
+          type: string
+          format: date-time
+        lastSyncTime:
+          type: string
+          format: date-time
+        tombstone:
+          type: boolean
+        sizeBytes:
+          type: integer
+    SyncStatus:
+      type: object
+      properties:
+        state:
+          type: string
+          enum: [synced, syncing, offline, conflict, error]
+        message:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    SyncSummary:
+      type: object
+      properties:
+        synced:
+          type: integer
+        skipped:
+          type: integer
+        conflicts:
+          type: integer
+        errors:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SyncStatus'

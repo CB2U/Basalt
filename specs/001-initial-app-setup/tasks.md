@@ -18,6 +18,12 @@ This document breaks down the implementation plan into actionable, dependency-or
 - [x] T006 [P] Implement file watcher logic for Linux in `storage_service.dart`.
 - [x] T007 [P] Implement manual refresh logic for Android in `storage_service.dart`.
 - [x] T008 Create `storage_service_test.dart` with mock file system tests.
+- [ ] T019 Implement vault path storage (persist selected path, handle permission errors) in `./lib/src/features/vault/data/vault_path_storage.dart`.
+- [ ] T020 [P] Add tests for vault path storage and permission handling in `./test/vault/vault_path_storage_test.dart`.
+- [ ] T021 Implement `[[wiki]]` link parser and integrate with Note model in `./lib/src/features/vault/domain/wiki_link_parser.dart`.
+- [ ] T022 [P] Add unit tests for wiki link parsing in `./test/vault/wiki_link_parser_test.dart`.
+- [ ] T023 Enforce symlink exclusion in scan/watch in `./lib/src/features/vault/data/storage_service.dart`.
+- [ ] T024 [P] Add symlink exclusion tests (files/dirs) in `./test/storage_service_test.dart`.
 
 ## Phase 3: User Story 1 - View Notes
 
@@ -27,6 +33,11 @@ This document breaks down the implementation plan into actionable, dependency-or
 - [x] T012 [US1] Integrate `StorageService` with `vault_sidebar.dart` using `flutter_riverpod` to provide vault data.
 - [x] T013 [US1] Create `refresh_button.dart` in `lib/src/features/vault/presentation/` for the Android manual refresh action.
 - [x] T014 [US1] Add the `vault_sidebar` to the main application layout in `lib/src/features/editor/presentation/home_screen.dart`.
+- [ ] T025 [US1] Add vault selection UI flow using file_selector/path_provider in `./lib/src/features/vault/presentation/vault_selector.dart`.
+- [ ] T026 [US1] Wire vault selector into home screen and persist path before scan in `./lib/src/features/editor/presentation/home_screen.dart`.
+- [ ] T027 [US1] Ensure alphabetical sorting of tree nodes in `./lib/src/features/vault/presentation/vault_sidebar.dart`.
+- [ ] T028 [P] [US1] Add widget test for vault sidebar sorting order in `./test/vault/vault_sidebar_test.dart`.
+- [ ] T029 [P] [US1] Add widget test for vault selection flow/persistence in `./test/vault/vault_selector_test.dart`.
 
 ## Phase 4: User Story 2 - Dark Theme
 
@@ -37,6 +48,8 @@ This document breaks down the implementation plan into actionable, dependency-or
 
 - [x] T017 Add robust error handling for file system operations in `storage_service.dart`.
 - [x] T018 Ensure the UI handles empty or unreadable vaults gracefully, displaying an informative message.
+- [ ] T030 Add performance benchmark for vault scan (1k files <2s) in `./test/perf/vault_scan_bench_test.dart`.
+- [ ] T031 Validate watcher update latency (<1s) in `./test/perf/vault_watch_latency_test.dart`.
 
 ## Dependency Graph
 

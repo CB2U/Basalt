@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../shared/theme/app_theme.dart';
 
 class DimmedEditingController extends TextEditingController {
+  DimmedEditingController({super.text});
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,

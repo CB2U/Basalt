@@ -1,3 +1,4 @@
+import 'package:basalt/src/features/settings/data/settings_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +9,7 @@ class EditorTab {
   final TextSelection? selection;
   final DateTime lastAccessed;
 
-  EditorTab({
+  const EditorTab({
     required this.path,
     required this.content,
     this.scrollOffset = 0,
@@ -36,57 +37,49 @@ class TabManagerState {
   final List<EditorTab> tabs;
   final int activeIndex;
 
-  TabManagerState({required this.tabs, required this.activeIndex});
+  const TabManagerState({required this.tabs, required this.activeIndex});
 
   EditorTab? get activeTab => activeIndex >= 0 && activeIndex < tabs.length ? tabs[activeIndex] : null;
 }
 
 class TabManager extends StateNotifier<TabManagerState> {
-  TabManager() : super(TabManagerState(tabs: [], activeIndex: -1));
+  TabManager({int maxTabs = 10, DateTime Function()? now})
+      : _maxTabs = maxTabs,
+        _now = now ?? DateTime.now,
+        super(const TabManagerState(tabs: [], activeIndex: -1));
+
+  int _maxTabs;
+  final DateTime Function() _now;
+
+  int get maxTabs => _maxTabs;
 
   void openFile(String path, String initialContent) {
+    final now = _now();
     final existingIndex = state.tabs.indexWhere((t) => t.path == path);
     if (existingIndex != -1) {
-      // Switch to existing
-      state = TabManagerState(
-        tabs: [
-          ...state.tabs.sublist(0, existingIndex),
-          state.tabs[existingIndex].copyWith(lastAccessed: DateTime.now()),
-          ...state.tabs.sublist(existingIndex + 1),
-        ],
-        activeIndex: existingIndex,
-      );
+      final updatedTabs = [...state.tabs];
+      updatedTabs[existingIndex] = updatedTabs[existingIndex].copyWith(lastAccessed: now);
+      state = TabManagerState(tabs: updatedTabs, activeIndex: existingIndex);
       return;
     }
 
-    // Add new
     var newTabs = [...state.tabs];
-    if (newTabs.length >= 10) {
-      // Remove LRU (oldest lastAccessed)
-      newTabs.sort((a, b) => a.lastAccessed.compareTo(b.lastAccessed));
-      newTabs.removeAt(0); // Remove oldest
-      // Re-sort by original order? No, the order in the tab bar usually matters. 
-      // This logic is slightly flawed for a tab bar where position matters.
-      // Let's just remove the one that was accessed longest ago, but keep the visual order?
-      // For simplicity, let's just remove the first one if we assume they are ordered by opening time?
-      // Actually, standard behavior is usually just closing the oldest one.
-      // Let's stick to a simple LRU removal but keep the list order for the UI.
-      
-      // Re-implementation: Find index of LRU
-      int lruIndex = 0;
-      for (int i = 1; i < state.tabs.length; i++) {
-        if (state.tabs[i].lastAccessed.isBefore(state.tabs[lruIndex].lastAccessed)) {
-          lruIndex = i;
-        }
-      }
-      newTabs = [...state.tabs]; // Reset to original order
+    var activeIndex = state.activeIndex;
+
+    if (newTabs.length >= _maxTabs) {
+      final lruIndex = _findLeastRecentlyUsedIndex(newTabs);
       newTabs.removeAt(lruIndex);
+      if (activeIndex > lruIndex) {
+        activeIndex -= 1;
+      } else if (activeIndex == lruIndex) {
+        activeIndex = newTabs.isEmpty ? -1 : newTabs.length - 1;
+      }
     }
 
     final newTab = EditorTab(
       path: path,
       content: initialContent,
-      lastAccessed: DateTime.now(),
+      lastAccessed: now,
     );
 
     state = TabManagerState(
@@ -100,30 +93,40 @@ class TabManager extends StateNotifier<TabManagerState> {
     if (index == -1) return;
 
     final newTabs = [...state.tabs]..removeAt(index);
-    int newActiveIndex = state.activeIndex;
+    var newActiveIndex = state.activeIndex;
 
     if (newTabs.isEmpty) {
       newActiveIndex = -1;
     } else if (state.activeIndex == index) {
-      // Closed active tab, switch to nearest
       newActiveIndex = index >= newTabs.length ? newTabs.length - 1 : index;
     } else if (state.activeIndex > index) {
-      // Closed tab before active, shift index
       newActiveIndex--;
     }
 
     state = TabManagerState(tabs: newTabs, activeIndex: newActiveIndex);
   }
 
+  void closeActiveTab() {
+    final activeTab = state.activeTab;
+    if (activeTab != null) {
+      closeTab(activeTab.path);
+    }
+  }
+
   void setActive(int index) {
     if (index >= 0 && index < state.tabs.length) {
       final updatedTabs = [...state.tabs];
-      updatedTabs[index] = updatedTabs[index].copyWith(lastAccessed: DateTime.now());
+      updatedTabs[index] = updatedTabs[index].copyWith(lastAccessed: _now());
       state = TabManagerState(tabs: updatedTabs, activeIndex: index);
     }
   }
 
-  void updateTabState(String path, {String? content, double? scrollOffset, TextSelection? selection}) {
+  void updateTabState(
+    String path, {
+    String? content,
+    double? scrollOffset,
+    TextSelection? selection,
+  }) {
     final index = state.tabs.indexWhere((t) => t.path == path);
     if (index != -1) {
       final updatedTabs = [...state.tabs];
@@ -131,13 +134,54 @@ class TabManager extends StateNotifier<TabManagerState> {
         content: content,
         scrollOffset: scrollOffset,
         selection: selection,
-        lastAccessed: DateTime.now(),
+        lastAccessed: _now(),
       );
       state = TabManagerState(tabs: updatedTabs, activeIndex: state.activeIndex);
     }
   }
+
+  void updateMaxTabs(int newMax) {
+    _maxTabs = newMax < 1 ? 1 : newMax;
+    _enforceLimit();
+  }
+
+  void _enforceLimit() {
+    var tabs = [...state.tabs];
+    var activeIndex = state.activeIndex;
+    while (tabs.length > _maxTabs) {
+      final lruIndex = _findLeastRecentlyUsedIndex(tabs);
+      tabs.removeAt(lruIndex);
+      if (activeIndex > lruIndex) {
+        activeIndex -= 1;
+      } else if (activeIndex == lruIndex) {
+        activeIndex = tabs.isEmpty ? -1 : tabs.length - 1;
+      }
+    }
+    state = TabManagerState(tabs: tabs, activeIndex: activeIndex);
+  }
+
+  int _findLeastRecentlyUsedIndex(List<EditorTab> tabs) {
+    var lruIndex = 0;
+    for (var i = 1; i < tabs.length; i++) {
+      if (tabs[i].lastAccessed.isBefore(tabs[lruIndex].lastAccessed)) {
+        lruIndex = i;
+      }
+    }
+    return lruIndex;
+  }
 }
 
 final tabManagerProvider = StateNotifierProvider<TabManager, TabManagerState>((ref) {
-  return TabManager();
+  final settings = ref.read(settingsServiceProvider);
+  final initialMax = settings['maxTabs'] as int? ?? 10;
+  final manager = TabManager(maxTabs: initialMax);
+
+  ref.listen<Map<String, dynamic>>(settingsServiceProvider, (previous, next) {
+    final nextMax = next['maxTabs'] as int? ?? initialMax;
+    if (nextMax != manager.maxTabs) {
+      manager.updateMaxTabs(nextMax);
+    }
+  });
+
+  return manager;
 });

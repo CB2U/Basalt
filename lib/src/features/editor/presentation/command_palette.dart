@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:basalt/src/features/editor/application/editor_view_state.dart';
+import 'package:basalt/src/features/editor/application/tab_manager.dart';
+import 'package:basalt/src/features/vault/application/vault_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../application/tab_manager.dart';
 
 class CommandPalette extends ConsumerStatefulWidget {
   const CommandPalette({super.key});
@@ -13,19 +18,6 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   final TextEditingController _controller = TextEditingController();
   String _query = '';
 
-  final List<Map<String, dynamic>> _actions = [
-    {
-      'label': 'Close Active Tab',
-      'action': (WidgetRef ref, BuildContext context) {
-        final activeTab = ref.read(tabManagerProvider).activeTab;
-        if (activeTab != null) {
-          ref.read(tabManagerProvider.notifier).closeTab(activeTab.path);
-        }
-      }
-    },
-    // Add more actions here later
-  ];
-
   @override
   void dispose() {
     _controller.dispose();
@@ -34,8 +26,9 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _actions.where((action) {
-      return (action['label'] as String).toLowerCase().contains(_query);
+    final actions = _actions(context, ref);
+    final filtered = actions.where((action) {
+      return action.label.toLowerCase().contains(_query);
     }).toList();
 
     return Dialog(
@@ -66,10 +59,10 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
                 itemBuilder: (context, index) {
                   final action = filtered[index];
                   return ListTile(
-                    title: Text(action['label'] as String),
+                    title: Text(action.label),
                     onTap: () {
                       Navigator.pop(context);
-                      (action['action'] as Function)(ref, context);
+                      action.run();
                     },
                   );
                 },
@@ -80,4 +73,45 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
       ),
     );
   }
+
+  List<_CommandAction> _actions(BuildContext context, WidgetRef ref) {
+    final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    final layout = ref.read(previewLayoutProvider);
+    return [
+      _CommandAction(
+        label: 'Toggle Preview Pane',
+        run: () => _togglePreview(ref, isMobile, layout),
+      ),
+      _CommandAction(
+        label: 'Close Active Tab',
+        run: () => ref.read(tabManagerProvider.notifier).closeActiveTab(),
+      ),
+      _CommandAction(
+        label: 'Sync Now',
+        run: () async {
+          ref.refresh(vaultNotesProvider);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Sync requested')),
+          );
+        },
+      ),
+    ];
+  }
+
+  void _togglePreview(WidgetRef ref, bool isMobile, PreviewLayout layout) {
+    final notifier = ref.read(previewLayoutProvider.notifier);
+    if (isMobile) {
+      notifier.state =
+          layout == PreviewLayout.previewOnly ? PreviewLayout.editorOnly : PreviewLayout.previewOnly;
+    } else {
+      notifier.state = layout == PreviewLayout.split ? PreviewLayout.editorOnly : PreviewLayout.split;
+    }
+  }
+}
+
+class _CommandAction {
+  final String label;
+  final VoidCallback run;
+
+  _CommandAction({required this.label, required this.run});
 }

@@ -1,8 +1,8 @@
+import 'package:basalt/src/features/editor/application/tab_manager.dart';
+import 'package:basalt/src/features/vault/application/vault_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'home_screen.dart';
-import '../application/tab_manager.dart';
 
 class QuickSwitcher extends ConsumerStatefulWidget {
   const QuickSwitcher({super.key});
@@ -21,9 +21,26 @@ class _QuickSwitcherState extends ConsumerState<QuickSwitcher> {
     super.dispose();
   }
 
+  int _fuzzyScore(String query, String value) {
+    if (query.isEmpty) return 0;
+    var score = 0;
+    var lastIndex = -1;
+
+    for (final char in query.split('')) {
+      final index = value.indexOf(char, lastIndex + 1);
+      if (index == -1) {
+        return -1;
+      }
+      final proximity = index - lastIndex;
+      score += (proximity <= 1) ? 3 : 1;
+      lastIndex = index;
+    }
+    return score;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final notesAsync = ref.watch(notesProvider);
+    final notesAsync = ref.watch(vaultNotesProvider);
 
     return Dialog(
       child: Container(
@@ -50,14 +67,16 @@ class _QuickSwitcherState extends ConsumerState<QuickSwitcher> {
             Expanded(
               child: notesAsync.when(
                 data: (notes) {
-                  final filtered = notes.where((note) {
-                    return p.basename(note.path).toLowerCase().contains(_query);
-                  }).toList();
+                  final matches = notes.map((note) {
+                    final score = _fuzzyScore(_query, p.basename(note.path).toLowerCase());
+                    return (note: note, score: score);
+                  }).where((entry) => entry.score >= 0).toList()
+                    ..sort((a, b) => b.score.compareTo(a.score));
 
                   return ListView.builder(
-                    itemCount: filtered.length,
+                    itemCount: matches.length,
                     itemBuilder: (context, index) {
-                      final note = filtered[index];
+                      final note = matches[index].note;
                       return ListTile(
                         title: Text(p.basename(note.path)),
                         subtitle: Text(note.path),

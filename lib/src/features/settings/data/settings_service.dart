@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsService extends StateNotifier<Map<String, dynamic>> {
-  SettingsService() : super({'autoSaveInterval': 30, 'tabSize': 2}) {
+  SettingsService() : super({'autoSaveInterval': 30, 'tabSize': 2, 'maxTabs': 10}) {
     _loadSettings();
   }
 
@@ -11,6 +11,7 @@ class SettingsService extends StateNotifier<Map<String, dynamic>> {
     state = {
       'autoSaveInterval': prefs.getInt('autoSaveInterval') ?? 30,
       'tabSize': prefs.getInt('tabSize') ?? 2,
+      'maxTabs': prefs.getInt('maxTabs') ?? 10,
       'lastVaultPath': prefs.getString('lastVaultPath'),
     };
   }
@@ -25,6 +26,12 @@ class SettingsService extends StateNotifier<Map<String, dynamic>> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('tabSize', size);
     state = {...state, 'tabSize': size};
+  }
+
+  Future<void> updateMaxTabs(int count) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('maxTabs', count);
+    state = {...state, 'maxTabs': count};
   }
 
   Future<void> updateLastVaultPath(String? path) async {
