@@ -4,30 +4,17 @@ Auto-generated from all feature plans. Last updated: [DATE]
 
 ## Active Technologies
 
-- Flutter (latest stable), Dart (strict typing)
-- flutter_riverpod (v2+)
-- go_router (navigation + deep links)
-- Google Drive REST API for optional sync and `.basalt_sync.json` manifest support
-- mocktail for external service integration tests
-- Linux AppImage build targets and Android private storage flows
+[EXTRACTED FROM ALL PLAN.MD FILES]
 
-## Project Structure (high level)
+## Project Structure
 
 ```text
-lib/
-	├─ src/
-	│   ├─ features/
-	│   │   ├─ editor/
-	│   │   ├─ vault/
-	│   │   └─ sync/
-	├─ shared/ (theme, widgets, utilities)
+[ACTUAL STRUCTURE FROM PLANS]
 ```
 
 ## Commands
 
-- speckit.plan — scaffolding feature plans aligned to the constitution
-- speckit.tasks — generate task lists conforming to the constitution
-- speckit.checklist — generate QA checklists referencing the constitution
+[ONLY COMMANDS FOR ACTIVE TECHNOLOGIES]
 
 ## Code Style
 

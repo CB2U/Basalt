@@ -52,8 +52,6 @@ description: "Task list template for feature implementation"
 - [ ] T002 Initialize [language] project with [framework] dependencies
 - [ ] T003 [P] Configure linting and formatting tools
 
-- [ ] T004 Ensure project scaffold enforces Project Basalt constitution: add a check to CI that validates `conformance` fields in `spec.md` and enforces `Constitution Check` in `plan.md`.
-
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
@@ -70,10 +68,6 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T007 Create base models/entities that all stories depend on
 - [ ] T008 Configure error handling and logging infrastructure
 - [ ] T009 Setup environment configuration management
-
-- [ ] T010 [P] Implement Local-First storage utilities supporting disk persistence and vault defaults (Android private dir + Linux selected directory).
-- [ ] T011 [P] Implement `.basalt_sync.json` manifest reader/writer and unit tests that validate mapping behavior.
-- [ ] T012 [P] Add basic sync unit tests mocking Google Drive file ID mapping using `mocktail` (no external calls in CI).
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -100,10 +94,6 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T015 [US1] Implement [endpoint/feature] in src/[location]/[file].py
 - [ ] T016 [US1] Add validation and error handling
 - [ ] T017 [US1] Add logging for user story 1 operations
-
-- [ ] T018 [US1] Add unit tests for parser/regex/logic that the user story introduces
-- [ ] T019 [US1] Add widget tests for editor behavior where UI changes are included
-- [ ] T020 [US1] Add integration tests for vault persistence and sync manifest updates (mocking external drive calls)
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -166,8 +156,6 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
-
-- [ ] TYYY Verify all open PRs include Constitution Check and that their specs reference the constitution sections they touch
 
 ---
 

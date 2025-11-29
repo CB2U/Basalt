@@ -31,15 +31,7 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Gates determined based on `.specify/memory/constitution.md` (Project Basalt):
-
-- UI/UX Gate: Conforms to "OLED Dark" style, density, and desktop/mobile layout rules.
-- Data Gate: Local-First mandate — content stored as Markdown `.md` files and persistent on disk.
-- Technical Gate: Uses Flutter + Dart, `flutter_riverpod` for state, `go_router` for navigation.
-- Sync Gate: If cloud integration is included, it MUST rely on Google Drive and use a `.basalt_sync.json` manifest file.
-- Testing Gate: Unit tests (logic/regex), widget tests (editor interactions), and Mocktail integration tests for external services are required.
-
-Any deviation MUST be listed and justified in the Plan with a proposed mitigation or a separate constitution amendment PR.
+[Gates determined based on constitution file]
 
 ## Project Structure
 

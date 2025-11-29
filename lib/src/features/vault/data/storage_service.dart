@@ -1,57 +1,45 @@
 import 'dart:io';
+import 'package:basalt/src/features/vault/domain/note_model.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
-import '../domain/note_model.dart';
+import 'package:watcher/watcher.dart';
 
 class StorageService {
-  Future<String?> getVaultPath() async {
-    if (Platform.isAndroid) {
-      final directory = await getApplicationDocumentsDirectory();
-      return directory.path;
-    } else if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-      final String? directoryPath = await getDirectoryPath();
-      return directoryPath;
-    }
-    return null;
-  }
+  Future<List<Note>> scanVault(String vaultPath) async {
+    try {
+      final vaultDir = Directory(vaultPath);
+      final notes = <Note>[];
 
-  Future<List<Note>> scanVault(String path) async {
-    final dir = Directory(path);
-    if (!await dir.exists()) {
-      return [];
-    }
-
-    final List<Note> notes = [];
-    await for (final entity in dir.list(recursive: true, followLinks: false)) {
-      if (entity is File && p.extension(entity.path) == '.md') {
-        try {
-          final content = await entity.readAsString();
-          final stat = await entity.stat();
-          notes.add(Note.fromContent(entity.path, content, stat.modified));
-        } catch (e) {
-          debugPrint('Error reading file: ${entity.path}, $e');
+      if (await vaultDir.exists()) {
+        final files = vaultDir.list(recursive: true);
+        await for (final file in files) {
+          if (file is File && p.extension(file.path) == '.md') {
+            final content = await file.readAsString();
+            final lastModified = await file.lastModified();
+            notes.add(Note.fromContent(file.path, content, lastModified));
+          }
         }
       }
+
+      return notes;
+    } on FileSystemException catch (e) {
+      // Log the error
+      debugPrint('Error scanning vault: $e');
+      return [];
     }
-    return notes;
   }
 
-  Future<void> saveNote(String path, String content) async {
-    final file = File(path);
-    await file.writeAsString(content);
+  Stream<void> watchVault(String vaultPath) {
+    if (kIsWeb || !Platform.isLinux) {
+      // Watcher is not supported on web and we are implementing manual refresh for android
+      return Stream.empty();
+    }
+
+    final watcher = DirectoryWatcher(vaultPath);
+    return watcher.events.map((_) => null);
   }
 
-  Future<String?> findImage(String vaultPath, String filename) async {
-    final dir = Directory(vaultPath);
-    if (!await dir.exists()) return null;
-
-    await for (final entity in dir.list(recursive: true, followLinks: false)) {
-      if (entity is File && p.basename(entity.path) == filename) {
-        return entity.path;
-      }
-    }
-    return null;
+  Future<List<Note>> refreshVault(String vaultPath) {
+    return scanVault(vaultPath);
   }
 }

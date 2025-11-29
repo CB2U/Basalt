@@ -90,18 +90,6 @@
 - **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
 - **FR-005**: System MUST [behavior, e.g., "log all security events"]
 
-### Testing Requirements *(mandatory)*
-The specification MUST include a testing plan aligned with the constitution: unit tests for logic/regex models, widget tests for UI interactions where applicable, and mock-based integration tests (using `mocktail` or equivalent) for external services like Google Drive sync.
-
-## Constitution Compliance *(mandatory)*
-- Each spec MUST include a short section explicitly describing how the feature complies with the Project Basalt constitution. At a minimum, call out whether the feature touches:
-  - Local storage or on-disk content (Local-First) — if yes, describe persistence and path usage.
-  - UI changes that affect the visual hierarchy, OLED dark theme, or editor controls.
-  - Sync behavior (Google Drive and `.basalt_sync.json`) and any new data mappings.
-  - Testing strategy aligned with constitution requirements (unit, widget, integration/mock tests).
-
-Any deviation from the constitution MUST be documented and justified, and a migration or mitigation plan described.
-
 *Example of marking unclear requirements:*
 
 - **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
